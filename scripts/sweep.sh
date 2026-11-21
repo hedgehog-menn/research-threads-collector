@@ -5,6 +5,8 @@
 # or when a batch stops early after 3 failed lookups in a row (possible blocking).
 # Keeps lookups in any rolling 24 h under THREADS_DAILY_LOOKUPS (default 800).
 # THREADS_SWEEP_ALL=1 sweeps every unchecked account (most useful first), not only on-topic authors.
+# THREADS_DB: database (default threads.db). THREADS_SWEEP_BATCHES: stop after this many batches
+# (the sweep order is a fixed random order, so N batches = a random sample of N*batch authors).
 # Run it under a sleep blocker, e.g.:
 #   systemd-run --user --unit=threads-sweep systemd-inhibit --what=idle:sleep scripts/sweep.sh
 set -uo pipefail
@@ -17,6 +19,7 @@ BREAK_MIN="${3:-25}"
 # threes, and only cleared after ~24 h. Keep lookups in any rolling 24 h under this budget.
 DAILY="${THREADS_DAILY_LOOKUPS:-800}"
 DB="${THREADS_DB:-threads.db}"
+MAX_BATCHES="${THREADS_SWEEP_BATCHES:-0}"
 mkdir -p logs
 n=0
 while true; do
@@ -26,11 +29,14 @@ while true; do
     echo "--- $(date -Is) daily budget: $used of $DAILY lookups used in the last 24 h; waiting 30 min" | tee -a "logs/$(date +%F).log"
     sleep 1800
   done
+  if [ "$MAX_BATCHES" -gt 0 ] && [ "$n" -ge "$MAX_BATCHES" ]; then
+    echo "### sweep finished: $n batches done (THREADS_SWEEP_BATCHES)" | tee -a "logs/$(date +%F).log"; exit 0
+  fi
   n=$((n + 1))
   LOG="logs/$(date +%F).log"
   OUT=$(mktemp)
   echo "=== $(date -Is) sweep batch $n ($BATCH lookups)" | tee -a "$LOG"
-  "$PY" -u threads_collector.py snowball "$TOPIC" --only-locations --max-locations "$BATCH" ${THREADS_SWEEP_ALL:+--sweep-all} 2>&1 | tee "$OUT" >> "$LOG"
+  "$PY" -u threads_collector.py --db "$DB" snowball "$TOPIC" --only-locations --max-locations "$BATCH" ${THREADS_SWEEP_ALL:+--sweep-all} 2>&1 | tee "$OUT" >> "$LOG"
   code=${PIPESTATUS[0]}
   echo "=== $(date -Is) sweep batch $n exit $code" | tee -a "$LOG"
   if [ "$code" -ne 0 ]; then echo "### sweep stopped: exit $code" | tee -a "$LOG"; rm -f "$OUT"; exit "$code"; fi
