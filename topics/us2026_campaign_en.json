@@ -37,7 +37,21 @@
     "House race",
     "vote Republican",
     "vote Democrat",
-    "midterm polls"
+    "midterm polls",
+    "Peltola Sullivan",
+    "Talarico Paxton",
+    "Michigan Senate race",
+    "Roy Cooper Senate",
+    "Sherrod Brown Ohio",
+    "Susan Collins Maine",
+    "Amy Acton Ohio",
+    "Andy Barr Senate",
+    "vote blue",
+    "vote red",
+    "blue wave",
+    "Postal Service ballots",
+    "Marc Elias",
+    "Soros election"
   ],
   "keywords": [
     "midterm",
@@ -180,7 +194,7 @@
       "Wyoming"
     ]
   ],
-  "seeds_todo": "Same seeds as us2026_midterms_en (checked 2026-11-10). Checked 2026-11-10 (one shallow visit each; all verified): apnews, reuters, cnn, foxnews, nytimes, washingtonpost, nbcnews, thehill, axios are active seeds. politico is verified but has not posted since 2026-08-24, so it is left out. Fox News is the only right-leaning outlet; consider adding more right-leaning seeds. 'US' is deliberately not a context term: matching is case-insensitive and whole-word, so it would match the pronoun 'us'. Bare 'House' is left out for the same reason ('my house'). State names are context terms except Georgia (also a country) and Washington (often 'Washington Post'). 'race' only counts with a US context term.",
+  "seeds_todo": "Same seeds as us2026_midterms_en (checked 2026-11-10). Checked 2026-11-10 (one shallow visit each; all verified): apnews, reuters, cnn, foxnews, nytimes, washingtonpost, nbcnews, thehill, axios are active seeds. politico is verified but has not posted since 2026-08-24, so it is left out. Fox News is the only right-leaning outlet; consider adding more right-leaning seeds. 'US' is deliberately not a context term: matching is case-insensitive and whole-word, so it would match the pronoun 'us'. Bare 'House' is left out for the same reason ('my house'). State names are context terms except Georgia (also a country) and Washington (often 'Washington Post'). 'race' only counts with a US context term. Search terms added 2026-11-23 from the most frequent names and phrases in pre-election on-topic posts (contested Senate/governor races, mail ballots, vote blue/red, Marc Elias, Soros).",
   "seeds": [
     "apnews",
     "reuters",
