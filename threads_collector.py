@@ -546,6 +546,13 @@ MAX_HISTORY_OPENS = 3       # give up on a page after this many opens
 # (reached_end = 0) - small threads legitimately fit on the first screen.
 INLINE_REPLIES = 15         # a page with more replies than this should load reply batches
 THROTTLE_STREAK = 3         # this many reply pages in a row with no batches = throttled
+# A second throttle pattern (seen 2026-11-25 after ~700 page loads in 24 h): the page shows
+# its footer and logs 2 responses, but no reply batches load even on 400-reply threads.
+# Before that, a thread with BIG_THREAD+ replies loaded <= THIN_RESPONSES batches on 14 of
+# 1,708 pages; while throttled, on 94 of 253. Counts toward the streak; once the streak
+# triggers, its pages are logged as 'throttled' (not 'ok'), so a later round re-opens them.
+BIG_THREAD = 60
+THIN_RESPONSES = 2
 THROTTLE_PAUSE_S = 600      # back off this long the first time; skip the rest the second
 
 
@@ -627,6 +634,7 @@ class Collector:
             return
         self.failures = 0
         n_resp = self.post_responses - start_resp
+        self.last_n_resp = n_resp
         self.store.log_visit(self.run_id, kind, target, started,
                              self.store.new_posts - start_new,
                              self.store.seen_posts - start_seen, "ok", n_resp,
@@ -1026,13 +1034,24 @@ async def snowball(col: Collector, topic: dict, a):
     replies_of = dict(st.db.execute(
         f"SELECT url, reply_count FROM posts WHERE found_as = 'result' AND url IN "
         f"({','.join('?' * len(urls))})", urls).fetchall()) if urls else {}
-    streak, backed_off = 0, False
+    streak, backed_off, streak_urls = 0, False, []
     for url in urls:
         throttled = await col.visit(url, f"post:{url}", post_scrolls)
         await polite_pause()
-        if (replies_of.get(url) or 0) > INLINE_REPLIES:
+        rc = replies_of.get(url) or 0
+        if rc >= BIG_THREAD and getattr(col, "last_n_resp", None) is not None \
+                and col.last_n_resp <= THIN_RESPONSES:
+            throttled = True
+        if rc > INLINE_REPLIES:
             streak = streak + 1 if throttled else 0
+            streak_urls = streak_urls + [url] if throttled else []
         if streak >= THROTTLE_STREAK:
+            # log the streak's pages as throttled, so they count as never opened
+            st.db.executemany(
+                "UPDATE visits SET status = 'throttled' WHERE run_id = ? AND kind = 'post' "
+                "AND target = ? AND status = 'ok'", [(col.run_id, u) for u in streak_urls])
+            st.commit()
+            streak_urls = []
             if backed_off:
                 print(f"reply loading still throttled after a pause - skipping the remaining "
                       f"post pages this round")
